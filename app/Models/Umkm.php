@@ -72,7 +72,7 @@ class Umkm extends Model
      */
     public function mitras()
     {
-        return $this->belongsToMany(User::class, 'pendaftaran_event', 'pengguna_id', 'mitra_id')
+        return $this->belongsToMany(User::class, 'pendaftaran_event', 'umkm_id', 'mitra_id')
                     ->withPivot('status_kolaborasi')
                     ->withTimestamps();
     }

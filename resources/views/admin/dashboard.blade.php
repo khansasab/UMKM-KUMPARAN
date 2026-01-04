@@ -181,6 +181,18 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-12">
+                        <div class="card p-4 shadow-sm border-0 h-100" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <p class="mb-1 small text-uppercase fw-bold text-white-50">Kumulasi Dana Pinjaman</p>
+                                    <h4 class="fw-bold text-white mb-0">Rp{{ number_format($kumulasiDanaPinjaman ?? 0, 0, ',', '.') }}</h4>
+                                    <small class="text-white-50">Total yang diajukan UMKM</small>
+                                </div>
+                                <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

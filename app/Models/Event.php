@@ -17,7 +17,7 @@ class Event extends Model
     'nama_event',
     'tanggal',
     'kuota',
-    'lokasi', // Pastikan ini ada
+    'lokasi_id', // Kolom ini berisi string lokasi
     'mitra_id',
     ];
 
@@ -33,7 +33,4 @@ class Event extends Model
     return $this->belongsToMany(Umkm::class, 'pendaftaran_event', 'event_id', 'umkm_id');
 }
 
-public function user()
-{
-    return $this->belongsTo(User::class, 'user_id');
-}}
+}

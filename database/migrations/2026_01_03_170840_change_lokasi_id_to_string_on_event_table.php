@@ -11,7 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('events', function (Blueprint $table) {
+        Schema::table('event', function (Blueprint $table) {
+            // Drop foreign key constraint jika ada
+            $table->dropForeign(['lokasi_id']);
+        });
+        
+        Schema::table('event', function (Blueprint $table) {
+            // Ubah tipe kolom menjadi string
             $table->string('lokasi_id')->change();
         });
     }
@@ -21,8 +27,14 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('string_on_event', function (Blueprint $table) {
-            //
+        Schema::table('event', function (Blueprint $table) {
+            // Ubah kembali ke foreignId
+            $table->foreignId('lokasi_id')->change();
+        });
+        
+        Schema::table('event', function (Blueprint $table) {
+            // Tambahkan kembali foreign key constraint
+            $table->foreign('lokasi_id')->references('id')->on('lokasi')->onDelete('cascade');
         });
     }
 };

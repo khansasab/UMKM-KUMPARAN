@@ -66,8 +66,12 @@ Route::middleware(['auth', 'role:umkm'])->prefix('umkm')->name('umkm.')->group(f
     // Cukup gunakan 'pembayaranSukses', nanti otomatis terpanggil sebagai 'umkm.pembayaranSukses'
     Route::get('/pembayaran-sukses/{id}', [UmkmController::class, 'pembayaranSukses'])->name('pembayaranSukses');
     
-    Route::post('/umkm/kerjasama/acc/{id}', [UmkmController::class, 'accKerjasama'])->name('umkm.kerjasama.acc');
-Route::post('/umkm/kerjasama/tolak/{id}', [UmkmController::class, 'tolakKerjasama'])->name('umkm.kerjasama.tolak');
+    Route::post('/kerjasama/acc/{id}', [UmkmController::class, 'accKerjasama'])->name('kerjasama.acc');
+    Route::post('/kerjasama/tolak/{id}', [UmkmController::class, 'tolakKerjasama'])->name('kerjasama.tolak');
+    
+    // Route untuk pendaftaran event
+    Route::get('/events', [UmkmController::class, 'listEvents'])->name('events');
+    Route::post('/daftar-event/{event_id}', [UmkmController::class, 'daftarEvent'])->name('daftar.event');
 });
 
 Route::middleware(['auth', 'role:mitra'])->prefix('mitra')->name('mitra.')->group(function () {

@@ -8,6 +8,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Umkm;
+use App\Models\Event;
 
 class User extends Authenticatable
 {
@@ -59,7 +60,7 @@ public function umkms()
     // 'pendaftaran_event' adalah nama tabel pivot Anda
     // 'status_kolaborasi' adalah kolom untuk membedakan mana yang sudah ACC
     return $this->belongsToMany(Umkm::class, 'pendaftaran_event', 'mitra_id', 'umkm_id')
-                ->withPivot('status_kolaborasi', 'created_at')
+                ->withPivot('status_kolaborasi')
                 ->withTimestamps();
 }
 

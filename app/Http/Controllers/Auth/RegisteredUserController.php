@@ -31,7 +31,7 @@ class RegisteredUserController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:pengguna,email'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'role' => ['required', 'in:umkm,mitra'],
         ]);
@@ -44,7 +44,31 @@ class RegisteredUserController extends Controller
             'nik' => null,
         ]);
 
+        // Pastikan user sudah tersimpan dan memiliki ID
+        $user->refresh();
+
         event(new Registered($user));
+
+        // Kirim notifikasi ke admin jika yang daftar adalah mitra
+        if ($request->role === 'mitra') {
+            $admins = User::where('role', 'admin')->get();
+            if ($admins->count() > 0) {
+                foreach ($admins as $admin) {
+                    // Pastikan admin ID valid sebelum membuat notifikasi
+                    if ($admin->id) {
+                        \App\Models\Notifikasi::create([
+                            'pengguna_id' => $admin->id,
+                            'pengirim_id' => $user->id,
+                            'judul' => 'Pendaftaran Mitra Baru',
+                            'pesan' => "Mitra baru '{$user->name}' telah mendaftar ke sistem.",
+                            'kategori' => 'pendaftaran',
+                            'status' => 'pending',
+                            'dibaca' => false
+                        ]);
+                    }
+                }
+            }
+        }
 
         Auth::login($user);
 

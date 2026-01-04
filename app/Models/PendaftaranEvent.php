@@ -11,7 +11,8 @@ class PendaftaranEvent extends Model
     protected $fillable = [
         'event_id',
         'umkm_id',
-        'status',
+        'mitra_id',
+        'status_kolaborasi',
     ];
 
     public function event()

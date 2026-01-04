@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Umkm;
 use App\Models\Event;
 use App\Models\Lokasi; // Tambahkan ini
+use App\Models\Notifikasi;
 use Illuminate\Support\Facades\Auth;
 
 class MitraController extends Controller
@@ -56,22 +57,63 @@ public function ajukanKerjasama($id)
     $umkm = \App\Models\Umkm::findOrFail($id);
     $mitra = auth()->user();
 
+    // Buat atau ambil chat room
+    $chatRoom = \App\Models\ChatRoom::firstOrCreate(
+        [
+            'mitra_id' => $mitra->id,
+            'umkm_id' => $umkm->id,
+        ],
+        [
+            'room_name' => "Chat: {$mitra->name} - {$umkm->nama_usaha}",
+        ]
+    );
+
+    // Buat pesan pertama dari mitra
+    \App\Models\Message::create([
+        'chat_room_id' => $chatRoom->id,
+        'sender_id' => $mitra->id,
+        'message' => "Halo, saya {$mitra->name} tertarik untuk berkolaborasi dengan {$umkm->nama_usaha}. Mari kita diskusikan lebih lanjut!",
+        'is_read' => false,
+    ]);
+
     // Simpan Notifikasi ke Database
-    \App\Models\Notifikasi::create([
+    $notifikasi = \App\Models\Notifikasi::create([
         'pengguna_id' => $umkm->pengguna_id, // Penerima (Pelaku UMKM)
         'pengirim_id' => $mitra->id,         // Pengirim (Mitra)
         'judul'       => 'Ajakan Kerjasama Baru',
-        'pesan'       => "Mitra {$mitra->name} ingin bekerjasama dengan {$umkm->nama_usaha}.",
+        'pesan'       => "Mitra {$mitra->name} ingin bekerjasama dengan {$umkm->nama_usaha}. Klik untuk membuka chat.",
         'kategori'    => 'kolaborasi',       // Kategori khusus kerjasama
+        'data_id'     => $chatRoom->id,      // ID chat room untuk link ke chat
         'status'      => 'pending',          // Status awal
         'dibaca'      => false
     ]);
+
+    // Kirim email ke UMKM (jika email tersedia)
+    $umkmUser = \App\Models\User::find($umkm->pengguna_id);
+    if ($umkmUser && $umkmUser->email) {
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                "Halo {$umkm->nama_usaha},\n\n" .
+                "Mitra {$mitra->name} telah mengajukan kerjasama dengan Anda.\n\n" .
+                "Silakan login ke dashboard Anda untuk melihat detail dan membalas chat.\n\n" .
+                "Salam,\nTim KUMPARAN",
+                function ($message) use ($umkmUser, $umkm) {
+                    $message->to($umkmUser->email)
+                            ->subject("Ajakan Kerjasama Baru dari Mitra - {$umkm->nama_usaha}");
+                }
+            );
+        } catch (\Exception $e) {
+            // Log error jika email gagal dikirim, tapi tidak menghentikan proses
+            \Log::error('Failed to send email: ' . $e->getMessage());
+        }
+    }
 
     return response()->json([
         'success'    => true,
         'no_wa'      => $umkm->no_whatsapp, 
         'nama_umkm'  => $umkm->nama_usaha,
-        'nama_mitra' => $mitra->name
+        'nama_mitra' => $mitra->name,
+        'chat_room_id' => $chatRoom->id
     ]);
 }
 public function kirimKolaborasi(Request $request, $umkm_id)
@@ -80,8 +122,8 @@ public function kirimKolaborasi(Request $request, $umkm_id)
     $mitra = auth()->user();
 
     // AKTIVITAS 1: Simpan Notifikasi ke Database untuk Pelaku UMKM
-    Notifikasi::create([
-        'pengguna_id' => $umkm->user_id, // Pemilik UMKM
+    \App\Models\Notifikasi::create([
+        'pengguna_id' => $umkm->pengguna_id, // Pemilik UMKM
         'pengirim_id' => $mitra->id,
         'judul'       => 'Ajakan Kolaborasi Baru',
         'pesan'       => "Mitra {$mitra->name} ingin berkolaborasi dengan usaha {$umkm->nama_usaha}.",
@@ -138,9 +180,8 @@ public function eksplorasi()
 {
     $user = auth()->user();
 
-    // Mengambil UMKM yang terhubung dengan Mitra ini dan statusnya 'disetujui'
-// Mengambil UMKM yang sudah ACC kolaborasi
-$umkmsJoined = auth()->user()->umkms()
+    // Mengambil UMKM yang sudah ACC kolaborasi (status_kolaborasi = 'disetujui')
+    $umkmsJoined = auth()->user()->umkms()
                     ->wherePivot('status_kolaborasi', 'disetujui')
                     ->get();
 

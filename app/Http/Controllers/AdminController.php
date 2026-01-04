@@ -17,8 +17,13 @@ class AdminController extends Controller
      */
 public function index()
 {
-    // 1. Ambil Notifikasi (UMKM Pending)
-$notifBaru = \App\Models\Umkm::where('status', 'pending')->latest()->get();    $totalNotif = $notifBaru->count();
+    // 1. Ambil Notifikasi (UMKM Pending + Mitra Baru)
+    $notifBaru = \App\Models\Umkm::where('status', 'pending')->latest()->get();
+    $notifMitra = \App\Models\Notifikasi::where('kategori', 'pendaftaran')
+                    ->where('dibaca', false)
+                    ->latest()
+                    ->get();
+    $totalNotif = $notifBaru->count() + $notifMitra->count();
     
     // 2. Statistik Pengguna
     $totalUmkm = \App\Models\User::where('role', 'umkm')->count();
@@ -32,6 +37,9 @@ $notifBaru = \App\Models\Umkm::where('status', 'pending')->latest()->get();    $
     // Dana Masuk: (Jika Anda menggunakan tabel yang sama, sesuaikan logikanya)
     $totalDanaMasuk = \App\Models\PembiayaanModal::where('status_pelunasan', 'lunas')
                         ->sum('jumlah_pinjaman');
+
+    // Kumulasi dana pinjaman yang diajukan oleh pelaku UMKM (semua status)
+    $kumulasiDanaPinjaman = \App\Models\PembiayaanModal::sum('jumlah_pinjaman');
 
     // 4. Daftar Pinjaman untuk Tabel (Pastikan Relasi Eager Loading)
     $pinjamanList = \App\Models\PembiayaanModal::with(['umkm.pengguna'])
@@ -52,10 +60,12 @@ $notifBaru = \App\Models\Umkm::where('status', 'pending')->latest()->get();    $
         'totalMitra', 
         'totalUangKeluar', 
         'totalDanaMasuk', 
+        'kumulasiDanaPinjaman',
         'umkmList', 
         'mitraList',
         'eventList', 
         'notifBaru',
+        'notifMitra',
         'notifPinjaman',
         'totalNotif',
         'pinjamanList',
@@ -68,7 +78,7 @@ $notifBaru = \App\Models\Umkm::where('status', 'pending')->latest()->get();    $
 public function verifikasiIndex()
 {
     // Mengambil UMKM dengan status pending
-    $daftarUmkm = \App\Models\Umkm::with('user') // atau 'pengguna' sesuai model Anda
+    $daftarUmkm = \App\Models\Umkm::with('pengguna') // Menggunakan 'pengguna' sesuai relasi di model Umkm
         ->where('status', 'pending')
         ->latest()
         ->paginate(10);
@@ -88,7 +98,24 @@ public function verifikasiUpdate(Request $request, $id)
         'status' => $request->status
     ]);
 
-    return redirect()->back()->with('success', 'Status UMKM berhasil diperbarui menjadi ' . $request->status);
+    // Jika status diubah menjadi 'aktif', hapus notifikasi terkait UMKM ini dari admin
+    if ($request->status === 'aktif') {
+        // Hapus notifikasi pendaftaran UMKM
+        \App\Models\Notifikasi::where('kategori', 'pendaftaran')
+            ->where('pengirim_id', $umkm->pengguna_id)
+            ->where('pengguna_id', Auth::id())
+            ->delete();
+            
+        // Hapus notifikasi UMKM pending lainnya
+        \App\Models\Notifikasi::where(function($query) use ($umkm) {
+                $query->where('kategori', 'umkm')
+                      ->where('data_id', $umkm->id)
+                      ->where('pengguna_id', Auth::id());
+            })
+            ->delete();
+    }
+
+    return redirect()->back()->with('success', 'Status UMKM berhasil diperbarui menjadi ' . $request->status . '. Notifikasi telah dihapus.');
 }
 public function pembayaranIndex()
 {
@@ -166,8 +193,8 @@ public function cetakLaporan(Request $request)
 public function eventIndex()
 {
     // 1. Ambil data event dari database
-    // Pastikan Model Event sudah ada dan relasi 'user' sudah didefinisikan
-    $eventList = \App\Models\Event::with('user.umkm')->latest()->paginate(10);
+    // Event memiliki relasi 'mitra' bukan 'user'
+    $eventList = \App\Models\Event::with('mitra')->latest()->paginate(10);
 
     // 2. Kirim variabel ke view
     // Pastikan nama variabel di compact('eventList') sama dengan di Blade $eventList

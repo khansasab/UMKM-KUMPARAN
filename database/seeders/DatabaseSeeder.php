@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            AdminSeeder::class, // Seeder untuk akun admin
             PenggunaSeeder::class,
             KategoriUmkmSeeder::class,
             LokasiSeeder::class,
